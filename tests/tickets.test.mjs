@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { ticketCollections, parseTicketRoute, ticketReader } from '../assets/tickets.js';
 
 const subjects = [
-  { id: 'testing', count: 15, source: 'Емтихан_билеттері_тестПО.docx' },
+  { id: 'testing', count: 30, source: 'Экзаменационные билеты ИЗМ.docx' },
   { id: 'parallel', count: 30, source: 'Билеттер_ПҮЕ (1).docx' }
 ];
 
@@ -26,6 +26,13 @@ test('each catalog entry links to its complete, consecutively numbered ticket se
         }
         assert.notEqual(question.short.trim(), question.long.trim(), label);
         assert.match(question.long, /[әғқңөұүһі]/iu, `${label}: expected a Kazakh explanation`);
+        if (id === 'testing') {
+          assert.ok(question.deep.length >= 3, label);
+          for (const section of question.deep) {
+            assert.ok(section.title.trim(), label);
+            assert.match(section.text, /[әғқңөұүһі]/iu, label);
+          }
+        }
       }
     }
     const page = ticketReader(parseTicketRoute(`tickets/${id}/${count}`), tickets, { mode: 'short', recall: false });
@@ -53,9 +60,10 @@ test('study mode reveals only the selected answer length and recall mode starts 
   const selection = parseTicketRoute('tickets/testing/1');
   const ticket = {
     number: 1, title: 'Төлем',
-    questions: [{ prompt: 'Неше төлем жасалды?', short: 'Бір төлем.', long: 'Бір тапсырысқа бір төлем тіркелді.', cue: 'Тапсырыс пен төлемді салыстыр.' }]
+    questions: [{ prompt: 'Неше төлем жасалды?', short: 'Бір төлем.', long: 'Бір тапсырысқа бір төлем тіркелді.',
+      deep: [{ title: 'Күтілетін нәтиже', text: 'Төлем < 2.' }], cue: 'Тапсырыс пен төлемді салыстыр.' }]
   };
-  for (const mode of ['short', 'long']) {
+  for (const mode of ['short', 'long', 'deep']) {
     for (const recall of [false, true]) {
       const page = ticketReader(selection, [ticket], { mode, recall });
       const details = page.match(/<details class="ticket-answer"[^>]*>/)?.[0];
@@ -66,9 +74,20 @@ test('study mode reveals only the selected answer length and recall mode starts 
       const paragraph = /<p class="answer-detail"([^>]*)>([^<]+)<\/p>/.exec(page);
       assert.equal(/\bhidden\b/.test(paragraph[1]), mode === 'short');
       assert.equal(paragraph[2], question.long);
+      assert.ok(page.includes(`data-mode="${mode}" aria-pressed="true"`));
+      assert.equal(page.includes('<div class="answer-deep" hidden>'), mode !== 'deep');
+      assert.ok(page.includes('<h3>Күтілетін нәтиже</h3><p>Төлем &lt; 2.</p>'));
       const start = page.indexOf(details);
       const answer = page.slice(start, page.indexOf('</details>', start));
       assert.ok(answer.includes(ticket.questions[0].cue));
     }
   }
+});
+
+test('a preferred full explanation falls back to the expanded answer for a subject with two modes', async () => {
+  const tickets = JSON.parse(await readFile(new URL('../src/tickets/parallel.json', import.meta.url)));
+  const page = ticketReader(parseTicketRoute('tickets/parallel/1'), tickets, { mode: 'deep', recall: false });
+  assert.ok(page.includes('data-mode="long" aria-pressed="true"'));
+  assert.ok(!page.includes('data-mode="deep"'));
+  assert.ok(!page.includes('class="answer-detail" hidden'));
 });

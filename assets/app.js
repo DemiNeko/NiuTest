@@ -48,7 +48,8 @@ compactTickets.addEventListener('change', () => {
   if (selector) selector.open = !compactTickets.matches;
 });
 let ticketSelection = null, ticketRecall = false;
-let ticketMode = safeRead('niutest-ticket-mode') === 'long' ? 'long' : 'short';
+const storedTicketMode = safeRead('niutest-ticket-mode');
+let ticketMode = ['long', 'deep'].includes(storedTicketMode) ? storedTicketMode : 'short';
 
 async function loadTicketBook(collection) {
   const { id } = collection;
@@ -390,7 +391,8 @@ app.addEventListener('click', async event => {
     ticketMode = target.dataset.mode;
     try { localStorage.setItem('niutest-ticket-mode', ticketMode); } catch { /* Works in memory. */ }
     app.querySelectorAll('[data-action="ticket-mode"]').forEach(button => button.setAttribute('aria-pressed', button.dataset.mode === ticketMode));
-    app.querySelectorAll('.answer-detail').forEach(answer => { answer.hidden = ticketMode !== 'long'; });
+    app.querySelectorAll('.answer-detail').forEach(answer => { answer.hidden = ticketMode === 'short'; });
+    app.querySelectorAll('.answer-deep').forEach(answer => { answer.hidden = ticketMode !== 'deep'; });
     return;
   }
   if (action === 'ticket-recall') {

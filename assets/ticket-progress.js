@@ -20,7 +20,7 @@ function writeValue(storage, key, value) {
   }
 }
 
-const prefix = collection => `niutest-ticket-visits-v1:${collection.id}:`;
+const prefix = collection => `niutest-ticket-visits-v1:${collection.id}:${collection.revision ? collection.revision + ':' : ''}`;
 
 export function readTicketProgress(storage, collection) {
   const key = prefix(collection);

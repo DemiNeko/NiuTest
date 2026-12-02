@@ -25,7 +25,7 @@ test('each subject resumes at its own last visit and repeat visits count once', 
 
 test('invalid ticket numbers, malformed markers and invalid resume pointers are ignored', () => {
   const storage = makeStorage();
-  const key = 'niutest-ticket-visits-v1:testing:';
+  const key = `niutest-ticket-visits-v1:testing:${testing.revision}:`;
   storage.setItem(key + '1', '{broken');
   storage.setItem(key + '2', '1');
   storage.setItem(key + '99', '1');
@@ -37,6 +37,12 @@ test('invalid ticket numbers, malformed markers and invalid resume pointers are 
     assert.deepEqual(saveTicketVisit(storage, testing, number), { visited: [2], last: null });
   }
   assert.deepEqual(saveTicketVisit(storage, testing, 1), { visited: [1, 2], last: 1 });
+});
+
+test('visits to replaced testing tickets do not mark the revised questions as read', () => {
+  const storage = makeStorage();
+  saveTicketVisit(storage, { ...testing, revision: undefined }, 7);
+  assert.deepEqual(readTicketProgress(storage, testing), { visited: [], last: null });
 });
 
 test('interleaved tab writes preserve both visits and the last completed selection', () => {
